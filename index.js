@@ -1,38 +1,54 @@
-const { Client, LocalAuth } = require('whatsapp-web.js');
+const { Client, LocalAuth, MessageMedia } = require('whatsapp-web.js');
 const qrcode = require('qrcode-terminal');
 
-// MADU WP BOT Client එක ආරම්භ කිරීම
 const client = new Client({
     authStrategy: new LocalAuth()
 });
 
-// QR Code එක Terminal එකේ පෙන්වීම සඳහා
 client.on('qr', (qr) => {
     console.log('--- MADU WP BOT ---');
-    console.log('කරුණාකර පහත QR කේතය ඔබේ WhatsApp එකෙන් Scan කරන්න:');
     qrcode.generate(qr, { small: true });
 });
 
-// Bot එක සාර්ථකව Connect වූ පසු ලැබෙන Message එක
 client.on('ready', () => {
-    console.log('MADU WP BOT එක සාර්ථකව වැඩ ආරම්භ කලා සර්! 🚀');
+    console.log('MADU WP BOT සාර්ථකව සක්‍රීයයි! 🚀');
 });
 
-// මැසේජ් ලැබෙන විට ක්‍රියාත්මක වන කොටස (Automation)
+// Bot ක්‍රියාකාරීත්වය
 client.on('message', async (msg) => {
-    const messageBody = msg.body.toLowerCase();
+    const messageBody = msg.body.trim().toLowerCase();
+    const chat = await msg.getChat();
 
-    // 1. "hi" හෝ "hello" කියූ විට ලැබෙන පිළිතුර
-    if (messageBody === 'hi' || messageBody === 'hello') {
-        msg.reply('හෙලෝ! මම MADU WP BOT. ඔබට මගෙන් ලැබිය යුතු සේවාව කුමක්ද? 😊');
+    // 1. ප්‍රධාන මෙනුව (Main Menu)
+    if (messageBody === '.menu' || messageBody === '.help') {
+        let menuText = `🤖 *MADU WP BOT MAIN MENU* 🤖\n\n`;
+        menuText += `අණදීම් ක්‍රියාත්මක කිරීමට අදාළ අකුර/වචනය Type කරන්න:\n\n`;
+        menuText += `📌 *.info* - බොට් පිළිබඳ විස්තර\n`;
+        menuText += `📌 *.owner* - අයිතිකරුගේ විස්තර\n`;
+        menuText += `📌 *.ping* - බොට්ගේ වේගය පරීක්ෂා කිරීමට\n\n`;
+        menuText += `© 2026 MADU BOT Inc.`;
+        
+        await client.sendMessage(msg.from, menuText);
     }
 
-    // 2. "bot" කියා එවූ විට ලැබෙන පිළිතුර
-    else if (messageBody === 'bot') {
-        msg.reply('ඔව් සර්, මම ක්‍රියාකාරීව ඉන්නේ! 🤖✨');
+    // 2. Ping Command
+    else if (messageBody === '.ping') {
+        const start = Date.now();
+        const response = await msg.reply('Pong! 🏓');
+        const end = Date.now();
+        await response.edit(`⚡ *Madu Bot Speed:* ${end - start}ms`);
     }
-    
-    // ඔබට අවශ්‍ය නම් තවත් commands මෙතනට එකතු කරන්න පුළුවන්
+
+    // 3. Owner Info
+    else if (messageBody === '.owner') {
+        msg.reply('👨‍💻 *MADU WP BOT Owner:* Madu\n📞 *Contact:* +94750328620');
+    }
+
+    // 4. Group එකකදී ක්‍රියාත්මක වන විධානයක් (උදාහරණයක්)
+    else if (messageBody === '.kick' && chat.isGroup) {
+        // මෙතනදී Bot එක Group Admin කෙනෙක්ද සහ එවපු කෙනා Admin ද කියා පරික්ෂා කර බලා ක්‍රියාත්මක කල හැක
+        msg.reply('🚫 මෙම විධානය ක්‍රියාත්මක කිරීමට Admin බලතල අවශ්‍යයි.');
+    }
 });
 
 client.initialize();
